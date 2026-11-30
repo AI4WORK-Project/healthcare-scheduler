@@ -393,6 +393,42 @@ def test_reply_not_sent_when_stopping(kafka_config: KafkaConfig):
     assert not send_reply(worker, FakeProducer(["pending"]))
 
 
+class FakeMessage:
+    def __init__(self, value: bytes, headers: list[tuple[str, bytes]]):
+        self._value = value
+        self._headers = headers
+
+    def value(self) -> bytes:
+        return self._value
+
+    def headers(self) -> list[tuple[str, bytes]]:
+        return self._headers
+
+
+def test_schedule_shown_before_reply(kafka_config: KafkaConfig):
+    # /last_schedule_gantt shows the schedule before the reply is sent, so that
+    # it is there for a client that has received the reply
+    events = []
+    worker = KafkaWorker(kafka_config, on_schedule=lambda *_: events.append("schedule"))
+    producer = FakeProducer([None])
+    produce = producer.produce
+
+    def recording_produce(*args, **kwargs):
+        events.append("reply")
+        produce(*args, **kwargs)
+
+    producer.produce = recording_produce
+    message = FakeMessage(
+        json.dumps(instance()).encode(),
+        [
+            (kafka_worker.HEADER_CORRELATION_ID, b"id"),
+            (kafka_worker.HEADER_REPLY_TOPIC, REPLY_TOPIC.encode()),
+        ],
+    )
+    assert worker._handle(message, producer)
+    assert events == ["schedule", "reply"]
+
+
 def test_config_from_env(monkeypatch):
     for name in (
         "KAFKA_BOOTSTRAP_SERVER",
