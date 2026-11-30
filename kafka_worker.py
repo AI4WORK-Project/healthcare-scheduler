@@ -268,12 +268,12 @@ class KafkaWorker:
         except Exception as e:
             logger.exception(f"Failed to process request {correlation_id}")
             result = service.internal_error(e)
-        if not self._reply(producer, reply_topic, correlation_id, result):
-            return False
-
+        # shown before the reply, so that it is there for a client that has
+        # received the reply, as for /schedule
         if result.schedule is not None and self.on_schedule:
             self.on_schedule(*result.schedule)
-        return True
+
+        return self._reply(producer, reply_topic, correlation_id, result)
 
     def _schedule(
         self, value: bytes | None, headers: dict[str, str]
