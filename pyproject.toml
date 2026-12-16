@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "healthcare"
-version = "0.1.0"
+version = "1.0.0"
 description = "Human-Aware Task Planner – Nurse Rostering"
 license = "EPL-2.0"
 requires-python = ">=3.10"
